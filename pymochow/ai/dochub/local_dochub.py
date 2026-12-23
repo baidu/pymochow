@@ -17,6 +17,7 @@ from pymochow.model.document import Document
 from pymochow.ai.dochub import DocumentHub, DocumentHubEnv
 import logging
 import os
+import re
 import shutil
 from typing import List
 
@@ -44,7 +45,10 @@ class LocalDocumentHub(DocumentHub):
         else:
             raise ValueError(f"Invalid root_path format: {self._root_path}. Expected 'local://xxx/xxx'.")
         
-        if not self._root_path.startswith("/"):
+        # Both local://C:/cache and local:///C:/cache name a Windows drive.
+        if os.name == "nt" and re.match(r"^/[a-zA-Z]:[\\/]", self._root_path):
+            self._root_path = self._root_path[1:]
+        if not self._root_path.startswith("/") and not os.path.isabs(self._root_path):
             self._root_path = "/" + self._root_path
 
         # Ensure the local cache directory exists
