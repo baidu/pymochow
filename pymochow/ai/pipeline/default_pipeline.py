@@ -30,6 +30,20 @@ from pymochow.model.enum import ReadConsistency
 
 _logger = logging.getLogger(__name__)
 
+
+def _embed_queries(embedder, search_contents):
+    if not search_contents:
+        raise ValueError("search_contents must not be None or empty")
+
+    embeddings = embedder.embedding_text(search_contents)
+    if len(embeddings) != len(search_contents):
+        raise ValueError(
+            f"Expected one embedding per query: got {len(embeddings)} "
+            f"for {len(search_contents)} queries"
+        )
+    return embeddings
+
+
 class DefaultPipeline(Pipeline):
     """
     Implement for Pipeline class.
@@ -121,10 +135,7 @@ class DefaultPipeline(Pipeline):
         config : Dict[Any, Any], optional
             Additional configurations for the search, default is None.
         """
-        if not search_contents or len(search_contents) == 0:
-            raise ValueError("search_contents must not be None or empty")
-
-        embeddings = embedder.embedding_text(search_contents)
+        embeddings = _embed_queries(embedder, search_contents)
         _logger.debug("embeddings result: {}".format(embeddings))
 
         if len(search_contents) == 1:
@@ -225,10 +236,7 @@ class DefaultPipeline(Pipeline):
         config : Dict[Any, Any], optional
             Additional configurations for the search, default is None.
         """
-        if not search_contents or len(search_contents) == 0:
-            raise ValueError("search_contents must not be None or empty")
-        
-        embeddings = embedder.embedding_text(search_contents)
+        embeddings = _embed_queries(embedder, search_contents)
 
         if len(search_contents) == 1:
             if not isinstance(search_request._vector_request, (VectorTopkSearchRequest, VectorRangeSearchRequest)):
