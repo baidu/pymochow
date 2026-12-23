@@ -17,8 +17,6 @@ import logging
 from typing import List
 from pymochow.model.document import DocumentChunk
 from pymochow.ai.embedder import Embedder
-import appbuilder
-from appbuilder import Message
 
 _logger = logging.getLogger(__name__)
 
@@ -30,6 +28,9 @@ class QianfanEmbedder(Embedder):
         """
         Initialize the QianfanEmbedder.
         """
+        # Other Embedder implementations do not need the AppBuilder SDK.
+        import appbuilder
+
         if model is not None:
             self._embedding = appbuilder.Embedding(model)
         else:
@@ -51,6 +52,8 @@ class QianfanEmbedder(Embedder):
         List[DocumentChunk]: A list of `DocumentChunk` objects, 
             with the embeddings added to the corresponding fields based on `field_mapping`.
         """
+        from appbuilder import Message
+
         # Batch processing of document chunks for embeddings
         for i in range(0, len(chunks), self._batch):
             batch_chunks = chunks[i:i + self._batch]
@@ -78,6 +81,8 @@ class QianfanEmbedder(Embedder):
             List[List[float]]: A list of lists, where each inner list 
                 is a numerical vector representing the embedded text.
         """
+        from appbuilder import Message
+
         embedding = []
         for i in range(0, len(texts), self._batch):
             batch_texts = texts[i:i + self._batch]
