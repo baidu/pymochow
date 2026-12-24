@@ -19,7 +19,8 @@ import logging
 import os
 import shutil
 import time
-from datetime import datetime
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import List
 from baidubce.services.bos.bos_client import BosClient
 from baidubce.bce_client_configuration import BceClientConfiguration
@@ -101,14 +102,18 @@ class BosDocumentHub(DocumentHub):
         """
         List all documents stored in the BOS bucket.
         """
-        response = self._client.list_objects(self._bucket_name, prefix=self._object_prefix)
+        prefix = self._object_prefix
+        if prefix and not prefix.endswith("/"):
+            prefix += "/"
+
         documents = []
-        for obj in response.contents:
+        for obj in self._client.list_all_objects(self._bucket_name, prefix=prefix):
             if obj.key.endswith('/'):  # Skip directories
                 continue
-            doc_name = obj.key[len(self._object_prefix) + 1:] if self._object_prefix else obj.key
+            doc_name = obj.key[len(prefix):]
             doc_uri = f"{self._schema}{self._bucket_name}/{obj.key}"
-            ctime = int(datetime.strptime(obj.last_modified, "%Y-%m-%dT%H:%M:%SZ").timestamp())
+            modified = datetime.strptime(obj.last_modified, "%Y-%m-%dT%H:%M:%SZ")
+            ctime = int(modified.replace(tzinfo=timezone.utc).timestamp())
             
             documents.append(Document(
                 doc_name=doc_name,
@@ -128,9 +133,7 @@ class BosDocumentHub(DocumentHub):
         
         response = self._client.get_object_meta_data(self._bucket_name, object_key)
         doc.size = response.metadata.content_length  # 更新 size
-        doc.ctime = int(datetime.strptime(
-            response.metadata.last_modified, "%a, %d %b %Y %H:%M:%S GMT"
-        ).timestamp())
+        doc.ctime = int(parsedate_to_datetime(response.metadata.last_modified).timestamp())
 
         self._client.get_object_to_file(self._bucket_name, object_key, local_file_path)
         doc.file_path = local_file_path
