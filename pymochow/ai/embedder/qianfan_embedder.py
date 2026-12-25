@@ -22,6 +22,13 @@ from appbuilder import Message
 
 _logger = logging.getLogger(__name__)
 
+
+def _check_batch_size(embeddings, expected):
+    actual = len(embeddings) if embeddings is not None else 0
+    if actual != expected:
+        raise ValueError(f"Expected {expected} embeddings, got {actual}")
+
+
 class QianfanEmbedder(Embedder):
     """
     QianfanEmbedder: Implementation of the Embedder class by Qianfan SDK. 
@@ -59,6 +66,7 @@ class QianfanEmbedder(Embedder):
             for field, vector in self._field_mapping.items():
                 field_data = [getattr(chunk, field) for chunk in batch_chunks]
                 result = self._embedding.batch(Message(field_data))
+                _check_batch_size(result.content, len(batch_chunks))
                 # Apply the embeddings to the corresponding vector field
                 for chunk, embedding in zip(batch_chunks, result.content):
                     setattr(chunk, vector, embedding)
@@ -82,6 +90,7 @@ class QianfanEmbedder(Embedder):
         for i in range(0, len(texts), self._batch):
             batch_texts = texts[i:i + self._batch]
             result = self._embedding.batch(Message(batch_texts))
+            _check_batch_size(result.content, len(batch_texts))
             embedding.extend(result.content)
         return embedding
 
