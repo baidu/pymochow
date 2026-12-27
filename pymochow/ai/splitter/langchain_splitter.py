@@ -87,6 +87,8 @@ class LangchainDocSplitter(DocSplitter):
 
         document_chunks = []
         for idx, content in enumerate(chunks):
+            if self._maximum_pages_totake is not None and idx >= self._maximum_pages_totake:
+                break
             new_chunk = DocumentChunk(
                 kb_id=chunk.kb_id,
                 doc_id=chunk.doc_id,
@@ -98,8 +100,5 @@ class LangchainDocSplitter(DocSplitter):
                 ctime=int(time.time())  # Use current time for chunk creation time
             )
             document_chunks.append(new_chunk)
-            
-            if self._maximum_pages_totake is not None and len(chunks) >= self._maximum_pages_totake:
-                break
 
         return document_chunks
