@@ -38,6 +38,8 @@ class DefaultPipeline(Pipeline):
         """
         Initialize the DefaultPipeline instance.
         """
+        if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size <= 0:
+            raise ValueError("batch_size must be a positive integer")
         self._batch_size = batch_size
     
     def ingest_doc(
@@ -73,14 +75,11 @@ class DefaultPipeline(Pipeline):
         if chunk_table is None:
             raise ValueError("chunk_table must be provided and non-None")
 
-        rows = []
-        rows.append(doc.to_row(doc_to_row_mapping))
-        meta_table.insert(rows=rows)
-
-        rows = []
+        doc_row = doc.to_row(doc_to_row_mapping)
         chunks = embedder.embedding(doc_processor.process_doc(doc=doc))
-        for chunk in chunks:
-            rows.append(chunk.to_row(chunk_to_row_mapping))
+        rows = [chunk.to_row(chunk_to_row_mapping) for chunk in chunks]
+
+        meta_table.insert(rows=[doc_row])
         for i in range(0, len(rows), self._batch_size):
             batch_rows = rows[i:i + self._batch_size]
             chunk_table.insert(rows=batch_rows)
